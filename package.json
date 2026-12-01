@@ -1,0 +1,45 @@
+{
+  "name": "ibm-pricer-catalog",
+  "version": "1.0.0",
+  "private": true,
+  "overrides": {
+    "exceljs": {
+      "uuid": "^11.1.1"
+    }
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n backend,frontend \"npm:dev:backend\" \"npm:dev:frontend\"",
+    "dev:backend": "cross-env BACKEND_PORT=3012 tsx watch server/index.ts",
+    "dev:frontend": "vite --host 127.0.0.1 --port 5184",
+    "build": "tsc -b && tsc -p tsconfig.server.json && vite build && npm run build:server",
+    "start": "cross-env BACKEND_PORT=5184 NODE_ENV=production node server/index.production.mjs",
+    "build:server": "node scripts/buildServer.mjs"
+  },
+  "dependencies": {
+    "concurrently": "^10.0.5",
+    "cross-env": "^10.1.0",
+    "exceljs": "^4.4.0",
+    "express": "^5.2.1",
+    "lucide-react": "^0.468.0",
+    "papaparse": "^5.4.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.4.0",
+    "@types/papaparse": "^5.3.15",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^6.1.0",
+    "autoprefixer": "^10.4.20",
+    "playwright-core": "^1.62.1",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.15",
+    "tsx": "^4.23.12",
+    "typescript": "^5.6.3",
+    "vite": "^8.2.2",
+    "vitest": "^4.1.11"
+  }
+}

@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  margin: 0;
+  background: #f4f7fb;
+  color: #161616;
+}
+
+select,
+input,
+textarea,
+button {
+  font: inherit;
+}
+
+/* Frequent order history: gentle gold frame, with reduced-motion support. */
+.frequent-order-card {
+  border-color: #d4a12b;
+  animation: frequent-order-glow 2.8s ease-in-out infinite;
+}
+.frequent-order-badge {
+  display: inline-flex;
+  border: 1px solid #e2bd5c;
+  border-radius: 999px;
+  padding: 0.25rem 0.65rem;
+  background: #fff8dc;
+  color: #805500;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+@keyframes frequent-order-glow {
+  0%, 100% { box-shadow: 0 0 0 1px #e2bd5c66, 0 2px 8px #b8860b12; }
+  50% { box-shadow: 0 0 0 2px #e2bd5caa, 0 0 15px #d4a12b38; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .frequent-order-card { animation: none; box-shadow: 0 0 0 1px #e2bd5c66; }
+}
