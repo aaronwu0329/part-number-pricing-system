@@ -55,7 +55,15 @@ app.post('/api/export-sqo', exportSqo(currentIndex));
 app.get('/api/perpetual/:part', (req, res) => {
   const level = String(req.query.level ?? 'srp_ref');
   if (!/^(srp_ref|svp_(bl|[d-j]|ed|gv))$/.test(level)) { res.sendStatus(400); return; }
-  res.json(currentIndex().lookup(req.params.part, level as PriceLevel));
+  const index = currentIndex();
+  const family = index.lookup(req.params.part, level as PriceLevel);
+  if (req.query.includeItem === '1') {
+    const item = index.item(req.params.part, level as PriceLevel);
+    if (!item) { res.sendStatus(404); return; }
+    res.json({ item, family });
+    return;
+  }
+  res.json(family);
 });
 
 app.get('/api/status', async (_request, response) => {

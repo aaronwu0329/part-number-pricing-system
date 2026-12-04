@@ -1,5 +1,6 @@
+import { priceLevels } from './lib/priceLevels';
 import { Calculator, Check, Info, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CatalogBillingOption, CatalogItem } from './api/types';
 import type { PriceLevel } from './lib/types';
 import {
@@ -57,7 +58,13 @@ function pricingMethodLabel(method: CatalogPriceCalculation['pricingMethod']): s
   })[method];
 }
 
-export default function CatalogPricingDialog({ item, saved, priceLevel, exporting, onClose, onApply }: Props) {
+export default function CatalogPricingDialog({ item: openingItem, saved, priceLevel: openingLevel, exporting, onClose, onApply }: Props) {
+  const [priceLevel, setPriceLevel] = useState(openingLevel);
+  const [pricing, setPricing] = useState<{ item: CatalogItem; family: Family | null } | null>(null);
+  const [lookupError, setLookupError] = useState('');
+  const initializeScenario = useRef(!saved);
+  const item = pricing?.item ?? openingItem;
+  const family = pricing?.family;
   const units = useMemo(() => [...new Set(item.pricingVariants.map((variant) => variant.chargeUnit))], [item]);
   const [chargeUnit, setChargeUnit] = useState(saved?.chargeUnit ?? units[0] ?? 'Not Applicable');
   const availableCoverages = useMemo(() => [...new Set(item.pricingVariants
@@ -82,29 +89,34 @@ export default function CatalogPricingDialog({ item, saved, priceLevel, exportin
     if (!billingOption && billingOptions.length) setBillingOption(billingOptions[0]);
   }, [billingOption, billingOptions]);
 
-  const calculation = useMemo(() => quantity > 0 ? calculateCatalogPrice(variants, quantity, chargeUnit) : null, [chargeUnit, quantity, variants]);
+  const calculation = useMemo(() => pricing && quantity > 0 ? calculateCatalogPrice(variants, quantity, chargeUnit) : null, [chargeUnit, pricing, quantity, variants]);
   const [terms, setTerms] = useState<Terms>(saved?.terms ?? initialTerms());
   const totalMonths = purchaseMonths(terms);
   function setPeriod(months: number) {
     const years = Math.max(1, Math.ceil(months / 12));
     setTerms(old => ({ ...old, years, months: months - (years - 1) * 12 }));
   }
-  const [family, setFamily] = useState<Family | null | undefined>(undefined);
-  const [lookupError, setLookupError] = useState('');
   const update = <K extends keyof Terms>(key: K, value: Terms[K]) => setTerms(old => ({ ...old, ...(key === 'scenario' || key === 'support' ? { partialApproved: false } : {}), [key]: value }));
   useEffect(() => {
     const controller = new AbortController();
-    fetch('/api/perpetual/' + encodeURIComponent(item.partNumber) + '?level=' + priceLevel, {signal: controller.signal})
-      .then(async r => { if (!r.ok) throw Error(); return await r.json() as Family | null; })
+    fetch('/api/perpetual/' + encodeURIComponent(openingItem.partNumber) + '?includeItem=1&level=' + priceLevel, {signal: controller.signal})
+      .then(async response => {
+        if (!response.ok) throw Error();
+        return await response.json() as { item: CatalogItem; family: Family | null };
+      })
       .then(result => {
         if (controller.signal.aborted) return;
-        setFamily(result);
-        if (!saved) setTerms(old => ({ ...old, scenario: initialTerms(result?.members.find(m => m.item.partNumber === item.partNumber)?.role).scenario }));
-      }).catch(() => { if (!controller.signal.aborted) setLookupError('關聯資料讀取失敗，請重新開啟估價。'); });
+        if (initializeScenario.current) {
+          const member = result.family?.members.find(m => m.item.partNumber === openingItem.partNumber);
+          setTerms(old => ({ ...old, scenario: initialTerms(member?.role).scenario }));
+          initializeScenario.current = false;
+        }
+        setPricing(result);
+      }).catch(() => { if (!controller.signal.aborted) setLookupError('價格讀取失敗，請切換客戶等級或重新開啟估價。'); });
     return () => controller.abort();
-  }, [item.partNumber, priceLevel, saved]);
+  }, [openingItem.partNumber, priceLevel]);
   const quote = makeQuote(item, quantity, calculation, family ?? null, terms);
-  const message = lookupError || (family === undefined ? '正在讀取料號關聯…' : quote.error);
+  const message = lookupError || (family === undefined ? '正在讀取此等級的價格…' : quote.error);
   const activeLines = quote.error ? [] : quote.lines;
   const relatedLines = [...activeLines, ...(family?.members ?? []).filter(m => !activeLines.some(l => l.partNumber === m.item.partNumber))
     .map(({item:p}) => ({partNumber:p.partNumber,description:p.description,quantity:0,months:null,year:null,unitPrice:p.priceMin,discount:null,margin:null}))];
@@ -131,11 +143,20 @@ export default function CatalogPricingDialog({ item, saved, priceLevel, exportin
         </header>
 
         <div className="space-y-6 px-6 py-6 sm:px-8">
+          <label className="block text-sm font-bold text-slate-800">客戶等級（價格層級）
+            <select className={inputStyle} value={priceLevel} onChange={event => {
+              setPricing(null);
+              setLookupError('');
+              setPriceLevel(event.target.value as PriceLevel);
+            }}>
+              {priceLevels.map(level => <option key={level.value} value={level.value}>{level.label}</option>)}
+            </select>
+          </label>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
               <div className="text-xs font-semibold text-slate-500">CSV 原始價格</div>
               <div className="mt-1 text-lg font-bold text-slate-900">
-                {item.priceMin === null ? '未提供牌價' : `${item.currency} ${money.format(item.priceMin)}${item.priceMax !== null && item.priceMax !== item.priceMin ? ` ～ ${money.format(item.priceMax)}` : ''}`}
+                {!pricing ? '—' : item.priceMin === null ? '未提供牌價' : `${item.currency} ${money.format(item.priceMin)}${item.priceMax !== null && item.priceMax !== item.priceMin ? ` ～ ${money.format(item.priceMax)}` : ''}`}
               </div>
               <div className="mt-1 text-xs text-slate-500">原始資料保留不變，共 {item.variantCount} 筆價格設定</div>
             </div>
@@ -144,7 +165,7 @@ export default function CatalogPricingDialog({ item, saved, priceLevel, exportin
               <div className="mt-1 text-2xl font-black text-blue-900">
                 {message ? '—' : `${item.currency} ${money.format(quote.total)}`}
               </div>
-              <div className="mt-1 text-xs text-blue-700">{priceCoverage ? `價格涵蓋：${priceCoverage} · ${priceCoverageEstimateLabel(priceCoverage)} ${money.format(calculation?.total ?? 0)}` : '依 CSV 所列牌價計算'}</div>
+              <div className="mt-1 text-xs text-blue-700">{!pricing ? '—' : priceCoverage ? `價格涵蓋：${priceCoverage} · ${priceCoverageEstimateLabel(priceCoverage)} ${calculation?.total == null ? '—' : money.format(calculation.total)}` : '依 CSV 所列牌價計算'}</div>
             </div>
           </div>
 

@@ -1,3 +1,4 @@
+import { priceLevels } from './lib/priceLevels';
 import { makeQuote, purchaseMonths, type Family } from './lib/sqoPricing';
 import { downloadSqo } from './lib/sqoWorkbook';
 import { Calculator, ChevronLeft, ChevronRight, Database, FilterX, HelpCircle, LoaderCircle, Search, SlidersHorizontal, X } from 'lucide-react';
@@ -24,14 +25,7 @@ const fieldHelp: Partial<Record<CatalogFacetKey, string>> = {
   environment: '依產品名稱、平台與料號說明辨識，例如 IBM Z／大型主機、Linux、Windows、x86 或 OpenShift。'
 };
 
-const priceLevels: { value: PriceLevel; label: string }[] = [
-  { value: 'srp_ref', label: 'SRP 參考價' },
-  { value: 'svp_bl', label: 'SVP BL' }, { value: 'svp_d', label: 'SVP D' },
-  { value: 'svp_e', label: 'SVP E' }, { value: 'svp_f', label: 'SVP F' },
-  { value: 'svp_g', label: 'SVP G' }, { value: 'svp_h', label: 'SVP H' },
-  { value: 'svp_i', label: 'SVP I' }, { value: 'svp_j', label: 'SVP J' },
-  { value: 'svp_ed', label: 'SVP ED' }, { value: 'svp_gv', label: 'SVP GV' }
-];
+
 
 const integer = new Intl.NumberFormat('zh-TW');
 const money = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 2 });
@@ -446,6 +440,7 @@ export default function CatalogExplorer({ queryValue, onQueryChange, initialQuer
             if (previous.lines.some(line => line.partNumber === selection.partNumber)) delete next[key];
           }
           next[selection.partNumber] = selection;
+          setPriceLevel(selection.priceLevel);
           setSavedPricing(next);
           setPricingItem(null);
           setExporting(true);

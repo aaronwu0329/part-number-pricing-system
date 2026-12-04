@@ -15,7 +15,7 @@ export function demoRows(): InstanaPriceRow[] {
       part_description: name + ' Authorized User ' + suffix, charge_unit: 'Authorized User',
       ibm_pid: name, software_brand: 'Demo', price_coverage: id === 'DEMO005' ? 'Month' : 'Year',
       iso_currncy_code: 'USD', price_start_date: '', price_end_date: '', srp_ref: unitPrice,
-      svp_bl: '', svp_d: '', svp_e: '', svp_f: '', svp_g: '', svp_h: '', svp_i: '', svp_j: '', svp_ed: '', svp_gv: ''
+      svp_bl: String(Number(unitPrice) * 0.9), svp_d: String(Number(unitPrice) * 0.8), svp_e: '', svp_f: '', svp_g: '', svp_h: '', svp_i: '', svp_j: '', svp_ed: '', svp_gv: ''
     };
   });
 }
