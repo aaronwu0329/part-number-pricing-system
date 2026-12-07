@@ -1,5 +1,5 @@
 import { priceLevels } from './lib/priceLevels';
-import { Calculator, Check, Info, X } from 'lucide-react';
+import { Calculator, ShoppingCart, Info, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CatalogBillingOption, CatalogItem } from './api/types';
 import type { PriceLevel } from './lib/types';
@@ -36,7 +36,6 @@ interface Props {
   item: CatalogItem;
   saved?: SavedCatalogPricing;
   priceLevel: PriceLevel;
-  exporting: boolean;
   onClose: () => void;
   onApply: (selection: SavedCatalogPricing) => void;
 }
@@ -58,7 +57,7 @@ function pricingMethodLabel(method: CatalogPriceCalculation['pricingMethod']): s
   })[method];
 }
 
-export default function CatalogPricingDialog({ item: openingItem, saved, priceLevel: openingLevel, exporting, onClose, onApply }: Props) {
+export default function CatalogPricingDialog({ item: openingItem, saved, priceLevel: openingLevel, onClose, onApply }: Props) {
   const [priceLevel, setPriceLevel] = useState(openingLevel);
   const [pricing, setPricing] = useState<{ item: CatalogItem; family: Family | null } | null>(null);
   const [lookupError, setLookupError] = useState('');
@@ -253,7 +252,7 @@ export default function CatalogPricingDialog({ item: openingItem, saved, priceLe
 
         <footer className="sticky bottom-0 flex justify-end gap-3 border-t border-slate-200 bg-white/95 px-6 py-4 backdrop-blur sm:px-8">
           <button type="button" onClick={onClose} className="rounded-xl border border-slate-300 px-5 py-2.5 font-semibold text-slate-700 hover:bg-slate-50">取消</button>
-          <button type="button" disabled={exporting || !!message || !calculation} onClick={() => calculation && onApply({ partNumber: item.partNumber, description: item.description || item.productName, quantity, chargeUnit, priceCoverage, billingOption, priceLevel, calculation, perpetual: !!family, terms, lines: quote.lines, estimate: quote.total })} className="flex items-center gap-2 rounded-xl bg-blue-700 px-5 py-2.5 font-bold text-white shadow-sm hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40"><Check size={18} />套用估算價格</button>
+          <button type="button" disabled={!!message || !calculation} onClick={() => calculation && onApply({ partNumber: item.partNumber, description: item.description || item.productName, quantity, chargeUnit, priceCoverage, billingOption, priceLevel, calculation, perpetual: !!family, terms, lines: quote.lines, estimate: quote.total })} className="flex items-center gap-2 rounded-xl bg-blue-700 px-5 py-2.5 font-bold text-white shadow-sm hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40"><ShoppingCart size={18} />加入報價清單</button>
         </footer>
       </section>
     </div>

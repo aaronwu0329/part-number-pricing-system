@@ -13,7 +13,9 @@ const fields: { key: NoviceField; label: string; help: string; options: [string,
   { key: 'platform', label: '安裝在什麼環境？', help: '硬體型號、CPU 和虛擬化方式可以填在下方。', options: ['x86', 'Windows', 'OpenShift', 'Linux on IBM Z'].map(p => [p, p]) }
 ];
 
-export default function NoviceFinder() {
+import type { SavedCatalogPricing } from './CatalogPricingDialog';
+
+export default function NoviceFinder({ onAddQuote }: { onAddQuote: (quote: SavedCatalogPricing) => void }) {
   const [pending,setPending] = useState<{text:string;previous:AiDraft}|null>(null);
   const [aiStatus,setAiStatus] = useState('');
   const [aiDraft,setAiDraft] = useState<AiDraft|null>(null);
@@ -152,6 +154,6 @@ export default function NoviceFinder() {
         </div>
       </section>
     </div>
-    {result && <section className="mt-6" aria-label="白話文查詢結果"><div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm leading-6 text-blue-900"><strong>候選條件：{result}</strong><p>以下來自目前網站的 CSV 目錄，並非已確認的下單清單。請核對版本、平台、計價單位及購買資格；自動更新尚未恢復，價格與供應狀態需再次確認。</p>{intent.hardware && <p>客戶規格紀錄：{intent.hardware}（尚未換算授權數量）</p>}</div><CatalogExplorer key={result+JSON.stringify(aiDraft)} initialQuery={aiDraft ? intent.product : result} aiModel={aiDraft?.model} initialFilters={aiDraft ? aiFilters : undefined} embedded /></section>}
+    {result && <section className="mt-6" aria-label="白話文查詢結果"><div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm leading-6 text-blue-900"><strong>候選條件：{result}</strong><p>以下來自目前網站的 CSV 目錄，並非已確認的下單清單。請核對版本、平台、計價單位及購買資格；自動更新尚未恢復，價格與供應狀態需再次確認。</p>{intent.hardware && <p>客戶規格紀錄：{intent.hardware}（尚未換算授權數量）</p>}</div><CatalogExplorer onAddQuote={onAddQuote} key={result+JSON.stringify(aiDraft)} initialQuery={aiDraft ? intent.product : result} aiModel={aiDraft?.model} initialFilters={aiDraft ? aiFilters : undefined} embedded /></section>}
   </main>;
 }

@@ -1,9 +1,11 @@
-import type { SavedCatalogPricing } from '../CatalogPricingDialog';
+﻿import type { SavedCatalogPricing } from '../CatalogPricingDialog';
 
-export async function downloadSqo(item: SavedCatalogPricing) {
-  const currency = item.calculation.selectedVariant.currency;
-  const { partNumber, priceLevel, quantity, chargeUnit, priceCoverage, terms, lines } = item;
-  const selections = [{ partNumber, priceLevel, quantity, chargeUnit, priceCoverage, terms }];
+export async function downloadSqo(items: SavedCatalogPricing[]) {
+  const currency = items[0].calculation.selectedVariant.currency;
+  const partNumber = items.length === 1 ? items[0].partNumber : items.length + '項';
+  const selections = items.map(({ partNumber, priceLevel, quantity, chargeUnit, priceCoverage, terms }) =>
+    ({ partNumber, priceLevel, quantity, chargeUnit, priceCoverage, terms }));
+  const lines = items.flatMap(item => item.lines);
   const response = await fetch('/api/export-sqo', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ currency, lines, selections })
   });

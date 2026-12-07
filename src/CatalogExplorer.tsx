@@ -1,6 +1,5 @@
 import { priceLevels } from './lib/priceLevels';
 import { makeQuote, purchaseMonths, type Family } from './lib/sqoPricing';
-import { downloadSqo } from './lib/sqoWorkbook';
 import { Calculator, ChevronLeft, ChevronRight, Database, FilterX, HelpCircle, LoaderCircle, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { CatalogFacetDefinition, CatalogFacetKey, CatalogItem, CatalogSearchResponse } from './api/types';
@@ -76,6 +75,7 @@ function friendlyOption(key: CatalogFacetKey, value: string): string {
 }
 
 interface CatalogExplorerProps {
+  onAddQuote: (quote: SavedCatalogPricing) => void;
   initialQuery?: string;
   aiModel?: string;
   initialFilters?: Partial<Record<CatalogFacetKey,string>>;
@@ -84,7 +84,7 @@ interface CatalogExplorerProps {
   embedded?: boolean;
 }
 
-export default function CatalogExplorer({ queryValue, onQueryChange, initialQuery = '', initialFilters = {}, aiModel, embedded = false }: CatalogExplorerProps = {}) {
+export default function CatalogExplorer({ onAddQuote, queryValue, onQueryChange, initialQuery = '', initialFilters = {}, aiModel, embedded = false }: CatalogExplorerProps) {
   const [internalQuery, setInternalQuery] = useState(initialQuery);
   const query = queryValue ?? internalQuery;
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -96,7 +96,6 @@ export default function CatalogExplorer({ queryValue, onQueryChange, initialQuer
   const [error, setError] = useState('');
   const [pricingItem, setPricingItem] = useState<CatalogItem | null>(null);
   const [savedPricing, setSavedPricing] = useState<Record<string, SavedCatalogPricing>>({});
-  const [exporting, setExporting] = useState(false);
   const [sqoStatus, setSqoStatus] = useState('');
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
@@ -433,8 +432,7 @@ export default function CatalogExplorer({ queryValue, onQueryChange, initialQuer
         saved={savedPricing[pricingItem.partNumber]}
         priceLevel={priceLevel}
         onClose={() => setPricingItem(null)}
-        exporting={exporting}
-        onApply={async (selection) => {
+        onApply={(selection) => {
           const next = { ...savedPricing };
           for (const [key, previous] of Object.entries(next)) {
             if (previous.lines.some(line => line.partNumber === selection.partNumber)) delete next[key];
@@ -443,17 +441,8 @@ export default function CatalogExplorer({ queryValue, onQueryChange, initialQuer
           setPriceLevel(selection.priceLevel);
           setSavedPricing(next);
           setPricingItem(null);
-          setExporting(true);
-          setSqoStatus('正在產生示範 Excel…');
-          try {
-            await downloadSqo(selection);
-            setSqoStatus('');
-          } catch (error) {
-            const reason = error instanceof Error ? error.message : '無法產生示範 Excel。';
-            setSqoStatus(reason + ' 可重新套用估算價格再試一次。');
-          } finally {
-            setExporting(false);
-          }
+          onAddQuote(selection);
+          setSqoStatus(selection.partNumber + ' 已加入頁首的報價清單。');
         }}
       />}
     </main>
